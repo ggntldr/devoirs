@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Cahier de texte — Devoirs</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ctext y='13' font-size='13'%3E%F0%9F%93%98%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<header>
+  <div class="entete-contenu">
+    <p class="synchro">🔄 Dernière synchro : <strong>mercredi 23 décembre à 18h01</strong></p>
+    <div class="entete-haut">
+      <div class="entete-titre">
+        <h1>📘 Cahier de texte</h1>
+      </div>
+      
+<nav>
+  <a href="index.html" class="actif">Devoirs</a>
+  <a href="archive.html">Archive</a>
+  <a href="pieces.html">📎 Pièces jointes</a>
+</nav>
+    </div>
+  </div>
+</header>
+<main>
+<p class="vide centre">Aucun devoir à venir pour le moment. 🎉</p>
+</main>
+<footer>
+  <span>Mis à jour le mercredi 23 décembre</span>
+  <span class="sep">·</span>
+  <span>Généré automatiquement depuis le cahier de texte de l'école</span>
+</footer>
+<div class="qmodal" id="qmodal" aria-hidden="true" role="dialog" aria-modal="true">
+  <div class="q-boite"></div>
+</div>
+<script type="application/json" id="qdata">{}</script>
+<script>
+(function () {
+  "use strict";
+  var QDATA = JSON.parse(document.getElementById("qdata").textContent);
+  var etat = { quiz: null, q: 0, score: 0, repondu: false, dernier: false };
+  var modal = document.getElementById("qmodal");
+
+  function $(s) { return modal.querySelector(s); }
+
+  function ouvrir(id) {
+    var quiz = QDATA[id];
+    if (!quiz || !quiz.questions || !quiz.questions.length) { return; }
+    etat = { quiz: quiz, q: 0, score: 0, repondu: false, dernier: false };
+    modal.classList.add("ouvert");
+    modal.removeAttribute("aria-hidden");
+    document.body.style.overflow = "hidden";
+    rendre();
+  }
+
+  function fermer() {
+    modal.classList.remove("ouvert");
+    modal.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
+  }
+
+  function lienDe(quiz) {
+    return (quiz && quiz.lien) ? ' · <a class="q-lien" href="' + quiz.lien.url +
+      '" target="_blank">' + quiz.lien.label + "</a>" : "";
+  }
+
+  function brancherLiens() {
+    modal.querySelectorAll(".q-lien").forEach(function (a) {
+      a.addEventListener("click", function () { fermer(); });
+    });
+  }
+
+  function rendre() {
+    var quiz = etat.quiz, qs = quiz.questions, i = etat.q;
+    var html = '<div class="q-tete"><span class="q-titre">' + quiz.titre +
+      '</span><button class="q-fermer" type="button" aria-label="Fermer">✕</button></div>';
+    html += '<div class="q-compte">Question ' + (i + 1) + " / " + qs.length +
+      lienDe(quiz) + "</div>";
+    html += '<p class="q-question">' + qs[i].question + "</p>";
+    html += '<div class="q-options">';
+    for (var j = 0; j < qs[i].options.length; j++) {
+      html += '<button class="q-opt" data-i="' + j + '" type="button">' +
+        '<span class="q-lettre">' + "ABC"[j] + "</span> " + qs[i].options[j] + "</button>";
+    }
+    html += "</div>";
+    html += '<div class="q-retour" aria-live="polite"></div>';
+    html += '<div class="q-actions"><button class="q-suivant" type="button" disabled>Suivant →</button></div>';
+    $(".q-boite").innerHTML = html;
+    modal.querySelectorAll(".q-opt").forEach(function (b) {
+      b.addEventListener("click", function () { repondre(parseInt(b.dataset.i, 10)); });
+    });
+    $(".q-suivant").addEventListener("click", suivant);
+    $(".q-fermer").addEventListener("click", fermer);
+    brancherLiens();
+  }
+
+  function repondre(i) {
+    if (etat.repondu) { return; }
+    etat.repondu = true;
+    var qs = etat.quiz.questions, bonne = qs[etat.q].reponse;
+    modal.querySelectorAll(".q-opt").forEach(function (b) {
+      var j = parseInt(b.dataset.i, 10);
+      if (j === bonne) { b.classList.add("bonne"); }
+      else if (j === i) { b.classList.add("fausse"); }
+      b.disabled = true;
+    });
+    if (i === bonne) { etat.score++; }
+    var explication = qs[etat.q].explication || "";
+    $(".q-retour").innerHTML = (i === bonne ? "✅ Bravo !" : "❌ Presque…") +
+      (explication ? " " + explication : "");
+    etat.dernier = (etat.q === qs.length - 1);
+    var bouton = $(".q-suivant");
+    bouton.disabled = false;
+    bouton.textContent = etat.dernier ? "Voir mon score 🏁" : "Suivant →";
+  }
+
+  function suivant() {
+    if (etat.dernier) { score(); return; }
+    etat.q++;
+    etat.repondu = false;
+    etat.dernier = false;
+    rendre();
+  }
+
+  function score() {
+    var n = etat.quiz.questions.length, s = etat.score;
+    var mention = s === n ? "🏆 Parfait !" :
+      s >= Math.ceil(n * 0.7) ? "🌟 Très bien !" :
+      s >= Math.ceil(n * 0.4) ? "💪 Continue !" : "📚 Relis la leçon et réessaie !";
+    $(".q-boite").innerHTML =
+      '<div class="q-tete"><span class="q-titre">' + etat.quiz.titre +
+      '</span><button class="q-fermer" type="button" aria-label="Fermer">✕</button></div>' +
+      '<div class="q-score"><div class="q-score-nombre">' + s + " / " + n + "</div>" +
+      "<p>" + mention + "</p></div>" +
+      '<div class="q-actions">' + lienDe(etat.quiz) +
+      '<button class="q-suivant" type="button" id="q-rejouer">↻ Recommencer</button></div>';
+    $(".q-fermer").addEventListener("click", fermer);
+    $("#q-rejouer").addEventListener("click", function () { ouvrir(etat.quiz.id); });
+    brancherLiens();
+  }
+
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-quizz]");
+    if (b) { ouvrir(b.getAttribute("data-quizz")); return; }
+    if (e.target === modal) { fermer(); }
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && modal.classList.contains("ouvert")) { fermer(); }
+  });
+})();
+
+(function () {
+  "use strict";
+  var h = document.querySelector("header");
+  if (!h) { return; }
+  window.addEventListener("scroll", function () {
+    h.classList.toggle("compacte", window.scrollY > 70);
+  }, { passive: true });
+})();
+
+(function () {
+  "use strict";
+  var champ = document.getElementById("pj-recherche");
+  if (!champ) { return; }
+  var items = Array.prototype.slice.call(
+    document.querySelectorAll("#pj-liste .pj-item"));
+  var compte = document.getElementById("pj-compte");
+  var vide = document.getElementById("pj-vide");
+  function normaliser(s) {
+    return s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  }
+  champ.addEventListener("input", function () {
+    var q = normaliser(champ.value);
+    var n = 0;
+    items.forEach(function (li) {
+      var ok = !q || li.getAttribute("data-search").indexOf(q) !== -1;
+      li.hidden = !ok;
+      if (ok) { n++; }
+    });
+    if (compte) {
+      compte.textContent = n + " / " + items.length + " pièce(s) jointe(s)";
+    }
+    if (vide) { vide.hidden = n !== 0; }
+  });
+})();
+
+</script>
+</body>
+</html>
